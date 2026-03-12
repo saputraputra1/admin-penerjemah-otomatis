@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard · Voice Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --bg:#04070d;--s1:rgba(255,255,255,.028);--s2:rgba(255,255,255,.055);
+      --b1:rgba(255,255,255,.07);--b2:rgba(255,255,255,.12);--b3:rgba(255,255,255,.2);
+      --cyan:#00e5ff;--purple:#7c3aed;--green:#10b981;
+      --txt:#e2e8f0;--mute:#4a5568;--dim:#94a3b8;
+      --red:#ef4444;--amber:#f59e0b;--r:12px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;-webkit-text-size-adjust:100%}
+    body{font-family:"Syne",sans-serif;background:var(--bg);color:var(--txt);overflow-x:hidden}
+    body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:radial-gradient(ellipse 80% 60% at 0% 0%,rgba(0,229,255,.05) 0%,transparent 55%),
+        radial-gradient(ellipse 60% 50% at 100% 100%,rgba(124,58,237,.07) 0%,transparent 55%);}
+    .grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+      background-image:linear-gradient(rgba(0,229,255,.016) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(0,229,255,.016) 1px,transparent 1px);
+      background-size:52px 52px;
+      mask-image:radial-gradient(ellipse 90% 90% at 50% 50%,#000 0%,transparent 100%);
+      -webkit-mask-image:radial-gradient(ellipse 90% 90% at 50% 50%,#000 0%,transparent 100%);}
+
+    /* ══ LOGIN ══ */
+    #login-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:20px}
+    .login-box{position:relative;z-index:1;width:100%;max-width:400px;background:rgba(255,255,255,.03);border:1px solid rgba(0,229,255,.18);border-radius:22px;padding:42px 36px;box-shadow:0 0 70px rgba(0,229,255,.07),0 30px 80px rgba(0,0,0,.6);animation:fadein .4s ease}
+    @keyframes fadein{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+    .login-icon{width:56px;height:56px;border:1.5px solid var(--cyan);border-radius:16px;display:grid;place-items:center;margin:0 auto 22px;box-shadow:0 0 32px rgba(0,229,255,.32),inset 0 0 22px rgba(0,229,255,.07);animation:logopulse 3s ease-in-out infinite}
+    @keyframes logopulse{0%,100%{box-shadow:0 0 32px rgba(0,229,255,.3),inset 0 0 20px rgba(0,229,255,.07)}50%{box-shadow:0 0 52px rgba(0,229,255,.52),inset 0 0 28px rgba(0,229,255,.14)}}
+    .login-title{text-align:center;font-size:24px;font-weight:800;letter-spacing:-.5px;margin-bottom:4px;background:linear-gradient(135deg,#fff 30%,var(--cyan) 70%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .login-sub{text-align:center;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--mute);letter-spacing:.06em;margin-bottom:32px}
+    .lfield{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+    .llbl{font-size:10px;font-family:"JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+    .linput{width:100%;padding:13px 15px;background:rgba(255,255,255,.05);border:1px solid var(--b1);border-radius:10px;color:var(--txt);font-family:"JetBrains Mono",monospace;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+    .linput:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.12)}
+    .linput::placeholder{color:var(--mute)}
+    #login-btn{width:100%;padding:14px;border:none;border-radius:11px;background:linear-gradient(135deg,var(--cyan),#0891b2);color:#000;font-family:"Syne",sans-serif;font-weight:800;font-size:14px;letter-spacing:.03em;cursor:pointer;margin-top:8px;margin-bottom:14px;box-shadow:0 4px 20px rgba(0,229,255,.3);transition:all .18s}
+    #login-btn:hover{box-shadow:0 4px 32px rgba(0,229,255,.5);transform:translateY(-1px)}
+    #login-btn:active{transform:scale(.97)}
+    #login-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    #login-msg{text-align:center;font-family:"JetBrains Mono",monospace;font-size:12px;color:#fca5a5;min-height:18px}
+
+    /* ══ LAYOUT ══ */
+    #dashboard{display:none;min-height:100vh;position:relative;z-index:1}
+    .sidebar{position:fixed;top:0;left:0;bottom:0;width:240px;background:rgba(4,7,13,.95);border-right:1px solid var(--b1);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);display:flex;flex-direction:column;z-index:100;transition:transform .3s ease}
+    .sb-logo{padding:22px 18px 18px;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:11px}
+    .sb-logo-icon{width:36px;height:36px;border:1px solid var(--cyan);border-radius:10px;display:grid;place-items:center;flex-shrink:0;box-shadow:0 0 16px rgba(0,229,255,.25)}
+    .sb-logo-txt{font-size:13px;font-weight:800;letter-spacing:-.2px}
+    .sb-logo-sub{font-size:9px;font-family:"JetBrains Mono",monospace;color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+    .sb-nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
+    .nav-section-lbl{font-size:9px;font-family:"JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding:10px 12px 5px}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;transition:all .16s;font-size:13px;font-weight:600;color:var(--dim);text-decoration:none;border:none;background:none;width:100%;text-align:left;position:relative}
+    .nav-item:hover{background:var(--s2);color:var(--txt)}
+    .nav-item.active{background:rgba(0,229,255,.1);color:var(--cyan);border:1px solid rgba(0,229,255,.15)}
+    .nav-item svg{width:15px;height:15px;flex-shrink:0}
+    .nav-badge{margin-left:auto;font-size:9px;font-family:"JetBrains Mono",monospace;padding:2px 6px;background:rgba(239,68,68,.18);color:var(--red);border-radius:10px;min-width:18px;text-align:center;display:none}
+    .nav-badge.show{display:block}
+    .sb-footer{padding:14px 10px;border-top:1px solid var(--b1);flex-shrink:0}
+    .admin-badge{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s2);border:1px solid var(--b1);border-radius:10px;margin-bottom:8px}
+    .admin-av{width:30px;height:30px;border-radius:8px;background:rgba(0,229,255,.15);border:1px solid rgba(0,229,255,.3);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--cyan);font-family:"JetBrains Mono",monospace;flex-shrink:0}
+    .admin-name{font-size:12px;font-weight:700;color:var(--txt)}
+    .admin-role{font-size:10px;font-family:"JetBrains Mono",monospace;color:var(--mute)}
+    #logout-btn{width:100%;padding:9px;border:1px solid rgba(239,68,68,.25);border-radius:9px;background:rgba(239,68,68,.08);color:var(--red);font-family:"Syne",sans-serif;font-weight:600;font-size:12px;cursor:pointer;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:7px}
+    #logout-btn:hover{background:rgba(239,68,68,.2)}
+    .main{margin-left:240px;min-height:100vh;padding:28px 28px 56px}
+    @media(max-width:900px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.mob-toggle{display:flex!important}}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+    .mob-toggle{display:none;width:36px;height:36px;border:1px solid var(--b2);border-radius:9px;background:var(--s2);cursor:pointer;align-items:center;justify-content:center}
+    .page-title{font-size:22px;font-weight:800;letter-spacing:-.4px}
+    .page-sub{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--mute);margin-top:2px}
+    .topbar-right{display:flex;align-items:center;gap:10px}
+
+    /* ══ STATS ══ */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px;margin-bottom:28px}
+    .stat-card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:20px;transition:border-color .2s,transform .2s;position:relative;overflow:hidden}
+    .stat-card::after{content:"";position:absolute;bottom:-18px;right:-18px;width:72px;height:72px;border-radius:50%;opacity:.07}
+    .stat-card.cyan::after{background:var(--cyan)}.stat-card.purple::after{background:var(--purple)}
+    .stat-card.green::after{background:var(--green)}.stat-card.amber::after{background:var(--amber)}
+    .stat-card.red::after{background:var(--red)}
+    .stat-card:hover{border-color:var(--b2);transform:translateY(-2px)}
+    .stat-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;margin-bottom:14px}
+    .stat-icon.cyan{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.2)}
+    .stat-icon.purple{background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.2)}
+    .stat-icon.green{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2)}
+    .stat-icon.amber{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)}
+    .stat-icon.red{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2)}
+    .stat-val{font-size:30px;font-weight:800;letter-spacing:-1.5px;margin-bottom:4px;transition:all .3s}
+    .stat-val.cyan{color:var(--cyan)}.stat-val.purple{color:#a78bfa}
+    .stat-val.green{color:var(--green)}.stat-val.amber{color:var(--amber)}.stat-val.red{color:var(--red)}
+    .stat-lbl{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+
+    /* ══ PANELS ══ */
+    .panel{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden;margin-bottom:22px}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid var(--b1);flex-wrap:wrap;gap:10px}
+    .panel-title{font-size:11px;font-family:"JetBrains Mono",monospace;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);display:flex;align-items:center;gap:8px}
+    .panel-title::before{content:"";width:14px;height:1.5px;background:var(--cyan);flex-shrink:0}
+    .panel-body{padding:20px}
+
+    /* ══ BUTTONS ══ */
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:9px;border:none;font-family:"Syne",sans-serif;font-weight:700;font-size:12px;letter-spacing:.02em;cursor:pointer;transition:all .15s;-webkit-user-select:none;user-select:none;white-space:nowrap}
+    .btn:active{transform:scale(.96)}
+    .btn:disabled{opacity:.4;cursor:not-allowed}
+    .btn-primary{background:linear-gradient(135deg,var(--cyan),#0891b2);color:#000;box-shadow:0 3px 14px rgba(0,229,255,.22)}.btn-primary:hover{box-shadow:0 3px 22px rgba(0,229,255,.4)}
+    .btn-ghost{background:var(--s2);color:var(--dim);border:1px solid var(--b2)}.btn-ghost:hover{color:var(--txt);border-color:var(--b3)}
+    .btn-danger{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.22)}.btn-danger:hover{background:rgba(239,68,68,.22)}
+    .btn-warn{background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.22)}.btn-warn:hover{background:rgba(245,158,11,.22)}
+    .btn-green{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.22)}.btn-green:hover{background:rgba(16,185,129,.22)}
+    .btn-purple{background:rgba(124,58,237,.12);color:#a78bfa;border:1px solid rgba(124,58,237,.25)}.btn-purple:hover{background:rgba(124,58,237,.24)}
+    .btn svg{width:13px;height:13px;flex-shrink:0}
+    .btn-sm{padding:6px 11px;font-size:11px}
+    .btn-xs{padding:4px 9px;font-size:10px}
+
+    /* ══ FORM ══ */
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:13px;margin-bottom:16px}
+    .fgroup{display:flex;flex-direction:column;gap:6px}
+    .flbl{font-size:10px;font-family:"JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+    .finput{padding:11px 13px;background:rgba(255,255,255,.05);border:1px solid var(--b1);border-radius:9px;color:var(--txt);font-family:"JetBrains Mono",monospace;font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+    .finput:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.1)}
+    .finput::placeholder{color:var(--mute)}
+    select.finput{cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+    select.finput option{background:#0f172a}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:rgba(255,255,255,.03);border:1px solid var(--b1);border-radius:10px}
+    .toggle-info{}
+    .toggle-lbl{font-size:13px;font-weight:700;color:var(--txt)}
+    .toggle-desc{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--mute);margin-top:3px}
+    .toggle-switch{position:relative;width:42px;height:24px;flex-shrink:0}
+    .toggle-switch input{opacity:0;width:0;height:0;position:absolute}
+    .toggle-track{position:absolute;inset:0;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid var(--b2);cursor:pointer;transition:all .2s}
+    .toggle-switch input:checked+.toggle-track{background:rgba(16,185,129,.35);border-color:rgba(16,185,129,.5)}
+    .toggle-track::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+    .toggle-switch input:checked+.toggle-track::after{transform:translateX(18px)}
+
+    /* ══ TABLE ══ */
+    .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    table{width:100%;border-collapse:collapse;min-width:600px}
+    th{font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding:10px 14px;text-align:left;border-bottom:1px solid var(--b1);white-space:nowrap;background:rgba(255,255,255,.015)}
+    td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.035);font-size:12px;font-family:"JetBrains Mono",monospace;vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(255,255,255,.02)}
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+    .badge-green{background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.28)}
+    .badge-red{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.22)}
+    .badge-amber{background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.22)}
+    .badge-cyan{background:rgba(0,229,255,.08);color:var(--cyan);border:1px solid rgba(0,229,255,.2)}
+    .badge-purple{background:rgba(124,58,237,.1);color:#a78bfa;border:1px solid rgba(124,58,237,.22)}
+    .badge-gray{background:rgba(255,255,255,.06);color:var(--dim);border:1px solid var(--b2)}
+    .dot-pulse{width:6px;height:6px;border-radius:50%;animation:blink 2s ease-in-out infinite;flex-shrink:0}
+    .dot-pulse.green{background:var(--green)}.dot-pulse.red{background:var(--red)}.dot-pulse.amber{background:var(--amber)}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+    .td-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+    .empty-row td{text-align:center;padding:36px;color:var(--mute);font-style:italic;font-size:12px}
+    .fp-cell{font-size:10px;color:var(--dim);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;transition:color .2s}
+    .fp-cell:hover{color:var(--cyan)}
+
+    /* ══ TABS ══ */
+    .section{display:none}.section.active{display:block}
+    .tab-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+    .tab-btn{padding:8px 16px;border-radius:8px;border:1px solid var(--b1);background:var(--s1);font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--dim);cursor:pointer;transition:all .15s;font-weight:500}
+    .tab-btn:hover{border-color:var(--b2);color:var(--txt)}
+    .tab-btn.active{background:rgba(0,229,255,.1);border-color:rgba(0,229,255,.3);color:var(--cyan)}
+    .tab-btn.active-tab{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);color:var(--green)}
+    .tab-btn.expired-tab{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.25);color:var(--amber)}
+    .tab-btn.banned-tab{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.22);color:var(--red)}
+
+    /* ══ GEN PANEL ══ */
+    .gen-box{background:rgba(0,229,255,.03);border:1px solid rgba(0,229,255,.12);border-radius:10px;padding:16px;margin-top:16px}
+    .gen-box-title{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--cyan);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+    .gen-box-title::before{content:"";width:10px;height:1.5px;background:var(--cyan)}
+    .gen-codes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;min-height:36px}
+    .gen-chip{padding:6px 12px;background:rgba(255,255,255,.06);border:1px solid var(--b2);border-radius:8px;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--cyan);letter-spacing:.06em;cursor:pointer;transition:all .15s}
+    .gen-chip:hover{background:rgba(0,229,255,.12);border-color:rgba(0,229,255,.3)}
+    .pw-change-box{background:rgba(245,158,11,.03);border:1px solid rgba(245,158,11,.14);border-radius:10px;padding:16px;margin-top:20px}
+    .info-box{background:rgba(0,229,255,.03);border:1px solid rgba(0,229,255,.1);border-radius:10px;padding:14px 16px;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--dim);line-height:2.1}
+
+    /* ══ LOG ENTRIES ══ */
+    .log-entry{display:flex;align-items:flex-start;gap:12px;padding:11px 16px;border-bottom:1px solid rgba(255,255,255,.035)}
+    .log-entry:last-child{border-bottom:none}
+    .log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
+    .log-action{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;letter-spacing:.06em}
+    .log-meta{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--mute);margin-top:3px;line-height:1.5}
+    .log-time{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--mute);margin-left:auto;flex-shrink:0;padding-top:1px}
+
+    /* ══ TOAST ══ */
+    #toasts{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+    .toast{padding:11px 16px;border-radius:10px;font-size:12px;font-family:"JetBrains Mono",monospace;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);animation:tin .25s ease,tout .3s ease 3.8s forwards;pointer-events:auto;max-width:320px;line-height:1.5}
+    .toast.ok{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.35);color:#34d399}
+    .toast.err{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);color:#fca5a5}
+    .toast.inf{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.25);color:var(--cyan)}
+    .toast.warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fbbf24}
+    @keyframes tin{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+    @keyframes tout{from{opacity:1}to{opacity:0}}
+    .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.15);border-top-color:currentColor;border-radius:50%;animation:spi .65s linear infinite;display:inline-block;vertical-align:middle}
+    @keyframes spi{to{transform:rotate(360deg)}}
+    @keyframes rot{to{transform:rotate(360deg)}}
+
+    /* ══ MODAL CONFIRM ══ */
+    #modal-overlay{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+    #modal-overlay.show{display:flex}
+    .modal-box{background:#090e1a;border:1px solid var(--b2);border-radius:16px;padding:28px 24px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+    .modal-icon{font-size:36px;text-align:center;margin-bottom:14px}
+    .modal-title{font-size:16px;font-weight:800;text-align:center;margin-bottom:8px}
+    .modal-msg{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--dim);text-align:center;line-height:1.65;margin-bottom:22px}
+    .modal-fp{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--mute);word-break:break-all;background:rgba(255,255,255,.04);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;margin:-10px 0 18px;text-align:center}
+    .modal-actions{display:flex;gap:10px}
+    .modal-actions .btn{flex:1;justify-content:center}
+
+    @media(max-width:600px){.main{padding:16px 12px 40px}.stats-grid{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen">
+  <div class="grid-bg"></div>
+  <div class="login-box">
+    <div class="login-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div class="login-title">Admin Panel</div>
+    <div class="login-sub">// voice translator system</div>
+    <div class="lfield"><label class="llbl">Username</label><input class="linput" id="l-user" type="text" placeholder="admin" autocomplete="username"/></div>
+    <div class="lfield"><label class="llbl">Password</label><input class="linput" id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password"/></div>
+    <button id="login-btn" onclick="doLogin()">Sign In</button>
+    <div id="login-msg"></div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="dashboard">
+  <nav class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      <div><div class="sb-logo-txt">VT Admin</div><div class="sb-logo-sub">Dashboard</div></div>
+    </div>
+    <div class="sb-nav">
+      <div class="nav-section-lbl">Main</div>
+      <button class="nav-item active" onclick="showSection('overview',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Overview
+      </button>
+      <div class="nav-section-lbl">Users</div>
+      <button class="nav-item" onclick="showSection('users',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>User Management
+        <span class="nav-badge" id="badge-banned">0</span>
+      </button>
+      <button class="nav-item" onclick="showSection('trials',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>Trial Users
+      </button>
+      <div class="nav-section-lbl">Access</div>
+      <button class="nav-item" onclick="showSection('vouchers',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Voucher Management
+      </button>
+      <button class="nav-item" onclick="showSection('banned',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Ban List
+      </button>
+      <div class="nav-section-lbl">System</div>
+      <button class="nav-item" onclick="showSection('logs',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>Activity Logs
+      </button>
+      <button class="nav-item" onclick="showSection('settings',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings
+      </button>
+    </div>
+    <div class="sb-footer">
+      <div class="admin-badge">
+        <div class="admin-av">AD</div>
+        <div><div class="admin-name" id="sb-admin-name">Admin</div><div class="admin-role">Super Admin</div></div>
+      </div>
+      <button id="logout-btn" onclick="doLogout()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="topbar">
+      <button class="mob-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div><div class="page-title" id="page-title">Overview</div><div class="page-sub" id="page-sub">// statistik &amp; ringkasan sistem</div></div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="refreshData(this)" title="Refresh data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ OVERVIEW ══ -->
+    <div class="section active" id="section-overview">
+      <div class="stats-grid">
+        <div class="stat-card cyan"><div class="stat-icon cyan"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div class="stat-val cyan" id="stat-total">-</div><div class="stat-lbl">Total User</div></div>
+        <div class="stat-card green"><div class="stat-icon green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/></svg></div><div class="stat-val green" id="stat-trial">-</div><div class="stat-lbl">Trial User</div></div>
+        <div class="stat-card purple"><div class="stat-icon purple"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-val purple" id="stat-premium">-</div><div class="stat-lbl">Premium User</div></div>
+        <div class="stat-card cyan" style="border-color:rgba(0,229,255,.12)"><div class="stat-icon cyan"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><div class="stat-val cyan" id="stat-vouchers">-</div><div class="stat-lbl">Total Voucher</div></div>
+        <div class="stat-card amber"><div class="stat-icon amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="stat-val amber" id="stat-vused">-</div><div class="stat-lbl">Voucher Digunakan</div></div>
+        <div class="stat-card red"><div class="stat-icon red"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></div><div class="stat-val red" id="stat-banned">-</div><div class="stat-lbl">User Banned</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px" id="ov-grid">
+        <div class="panel"><div class="panel-head"><div class="panel-title">User Terbaru</div><button class="btn btn-ghost btn-sm" onclick="showSection('users',document.querySelectorAll('.nav-item')[2])">Lihat Semua</button></div><div class="tbl-wrap"><table><thead><tr><th>Fingerprint</th><th>Tipe</th><th>Expire</th><th>Status</th></tr></thead><tbody id="ov-users"><tr class="empty-row"><td colspan="4"><span class="spin"></span></td></tr></tbody></table></div></div>
+        <div class="panel"><div class="panel-head"><div class="panel-title">Voucher Terbaru</div><button class="btn btn-ghost btn-sm" onclick="showSection('vouchers',document.querySelectorAll('.nav-item')[4])">Lihat Semua</button></div><div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Durasi</th><th>Pakai</th><th>Status</th></tr></thead><tbody id="ov-vouchers"><tr class="empty-row"><td colspan="4"><span class="spin"></span></td></tr></tbody></table></div></div>
+      </div>
+    </div>
+
+    <!-- ══ USER MANAGEMENT ══ -->
+    <div class="section" id="section-users">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="filterUsers('all',this)">Semua</button>
+        <button class="tab-btn" onclick="filterUsers('active',this)">Aktif</button>
+        <button class="tab-btn" onclick="filterUsers('expired',this)">Expired</button>
+        <button class="tab-btn" onclick="filterUsers('disabled',this)">Disabled</button>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Semua User</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <input class="finput" id="user-search" placeholder="Cari fingerprint / IP / device…" style="padding:7px 12px;font-size:12px;width:240px" oninput="renderUsers()"/>
+            <span id="u-count" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute)"></span>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Fingerprint</th><th>IP</th><th>Device</th><th>Tipe</th><th>Trial / Start</th><th>Expire</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="users-tbody"><tr class="empty-row"><td colspan="8"><span class="spin"></span> Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TRIAL USERS ══ -->
+    <div class="section" id="section-trials">
+      <div class="tab-bar">
+        <button class="tab-btn active-tab active" onclick="filterTrials('active',this)">Trial Aktif</button>
+        <button class="tab-btn expired-tab" onclick="filterTrials('expired',this)">Trial Expired</button>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Trial Users</div>
+          <span id="trial-count" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute)"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Fingerprint</th><th>IP</th><th>Device</th><th>Trial Mulai</th><th>Trial Expire</th><th>Sisa Waktu</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="trials-tbody"><tr class="empty-row"><td colspan="8"><span class="spin"></span> Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ VOUCHER MANAGEMENT ══ -->
+    <div class="section" id="section-vouchers">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Buat Voucher Manual</div></div>
+        <div class="panel-body">
+          <div class="form-grid">
+            <div class="fgroup"><label class="flbl">Kode Voucher</label><input class="finput" id="v-code" type="text" placeholder="Contoh: VIP-3KF82P" style="text-transform:uppercase;letter-spacing:.06em" oninput="this.value=this.value.toUpperCase()"/></div>
+            <div class="fgroup"><label class="flbl">Durasi (hari)</label><input class="finput" id="v-days" type="number" placeholder="30" min="1" value="30"/></div>
+            <div class="fgroup"><label class="flbl">Max Penggunaan</label><input class="finput" id="v-max" type="number" placeholder="1" min="1" value="1"/></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="createVoucher()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Buat Voucher</button>
+            <button class="btn btn-ghost" onclick="generateRandomCode()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Kode Acak</button>
+          </div>
+          <div class="gen-box">
+            <div class="gen-box-title">Generate Batch Otomatis</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:flex-end">
+              <div class="fgroup" style="min-width:110px"><label class="flbl">Prefix</label>
+                <select class="finput" id="gen-prefix" style="padding:9px 12px">
+                  <option value="VIP">VIP</option><option value="PRO">PRO</option>
+                  <option value="TRIAL">TRIAL</option><option value="PREMIUM">PREMIUM</option><option value="FREE">FREE</option>
+                </select>
+              </div>
+              <div class="fgroup" style="min-width:88px"><label class="flbl">Jumlah</label><input class="finput" id="gen-qty" type="number" value="5" min="1" max="50" style="padding:9px 12px"/></div>
+              <div class="fgroup" style="min-width:88px"><label class="flbl">Hari</label><input class="finput" id="gen-days" type="number" value="30" min="1" style="padding:9px 12px"/></div>
+              <div class="fgroup" style="min-width:88px"><label class="flbl">Max Pakai</label><input class="finput" id="gen-max" type="number" value="1" min="1" style="padding:9px 12px"/></div>
+              <button class="btn btn-ghost" onclick="generateBatch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Preview</button>
+            </div>
+            <div class="gen-codes" id="gen-preview"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute)">Klik Preview untuk melihat kode…</span></div>
+            <button class="btn btn-green" id="gen-save-btn" onclick="saveBatchVouchers()" style="display:none">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Simpan Semua ke Firebase
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Semua Voucher</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <input class="finput" id="voucher-search" placeholder="Cari kode…" style="padding:7px 12px;font-size:12px;width:180px" oninput="renderVouchers()"/>
+            <span id="v-count" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute)"></span>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Kode</th><th>Durasi</th><th>Digunakan</th><th>Max Pakai</th><th>Dibuat</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="vouchers-tbody"><tr class="empty-row"><td colspan="7"><span class="spin"></span> Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ BAN LIST ══ -->
+    <div class="section" id="section-banned">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Ban User Manual</div></div>
+        <div class="panel-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <div class="fgroup" style="flex:1;min-width:220px">
+              <label class="flbl">Fingerprint / Device ID</label>
+              <input class="finput" id="ban-fp-input" type="text" placeholder="Masukkan fingerprint user (SHA-256)…"/>
+            </div>
+            <button class="btn btn-danger" onclick="banManual()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+              Ban User
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Daftar Banned</div>
+          <span id="ban-count" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute)"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Fingerprint</th><th>Info User</th><th>Banned At</th><th>Aksi</th></tr></thead>
+            <tbody id="banned-tbody"><tr class="empty-row"><td colspan="4"><span class="spin"></span> Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ACTIVITY LOGS ══ -->
+    <div class="section" id="section-logs">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Activity Logs</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <select class="finput" id="log-filter" style="padding:7px 12px;font-size:11px;width:180px" onchange="renderLogs()">
+              <option value="all">Semua Aksi</option>
+              <option value="TRIAL_CREATED">TRIAL_CREATED</option>
+              <option value="TRIAL_DENIED">TRIAL_DENIED</option>
+              <option value="VOUCHER_USED">VOUCHER_USED</option>
+              <option value="USER_BANNED">USER_BANNED</option>
+              <option value="USER_UNBANNED">USER_UNBANNED</option>
+              <option value="USER_DISABLED">USER_DISABLED</option>
+              <option value="USER_DELETED">USER_DELETED</option>
+              <option value="VOUCHER_CREATED">VOUCHER_CREATED</option>
+              <option value="VOUCHER_DELETED">VOUCHER_DELETED</option>
+            </select>
+            <button class="btn btn-danger btn-sm" onclick="clearLogs()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+              Hapus Semua Log
+            </button>
+            <span id="log-count" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute)"></span>
+          </div>
+        </div>
+        <div id="logs-list" style="max-height:520px;overflow-y:auto"><div class="empty-row" style="text-align:center;padding:36px;color:var(--mute);font-family:'JetBrains Mono',monospace;font-size:12px"><span class="spin"></span> Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- ══ SETTINGS ══ -->
+    <div class="section" id="section-settings">
+      <!-- Admin Contact -->
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Admin Contact</div></div>
+        <div class="panel-body">
+          <p style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dim);margin-bottom:16px;line-height:1.65">URL kontak admin yang ditampilkan pada tombol "Hubungi Admin" di halaman user. Disimpan di <code style="color:var(--cyan)">settings/adminContact</code>.</p>
+          <div class="form-grid" style="grid-template-columns:1fr">
+            <div class="fgroup">
+              <label class="flbl">URL Kontak Admin</label>
+              <input class="finput" id="admin-contact-input" type="url" placeholder="https://wa.me/628123456789 atau https://t.me/username"/>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+            <button class="btn btn-primary" onclick="saveAdminContact()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Simpan Kontak
+            </button>
+            <button class="btn btn-ghost" onclick="loadCurrentSettings()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              Muat Nilai Saat Ini
+            </button>
+          </div>
+          <div class="info-box">
+            <div><span style="color:var(--mute)">Contoh WA:</span> <span style="color:var(--cyan)">https://wa.me/628123456789</span></div>
+            <div><span style="color:var(--mute)">Contoh Telegram:</span> <span style="color:var(--cyan)">https://t.me/namaadmin</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Voucher Toggle -->
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Kontrol Voucher</div></div>
+        <div class="panel-body">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-lbl">Penjualan Voucher</div>
+              <div class="toggle-desc">Aktifkan/nonaktifkan input voucher di halaman user. Disimpan di <code style="color:var(--cyan)">settings/voucherEnabled</code>.</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="voucher-enabled-toggle" onchange="saveVoucherEnabled()" checked/>
+              <div class="toggle-track"></div>
+            </label>
+          </div>
+          <div style="margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute);line-height:1.7">
+            Jika dinonaktifkan, form voucher akan disembunyikan dan user akan melihat pesan:<br/>
+            <span style="color:var(--amber)">"Penjualan voucher sedang ditutup oleh admin."</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Credentials -->
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Kredensial Admin</div></div>
+        <div class="panel-body">
+          <div class="pw-change-box">
+            <div class="form-grid" style="grid-template-columns:repeat(2,1fr)">
+              <div class="fgroup"><label class="flbl">Username Baru</label><input class="finput" id="new-user" type="text" placeholder="admin"/></div>
+              <div class="fgroup"><label class="flbl">Password Saat Ini</label><input class="finput" id="cur-pass" type="password" placeholder="Password sekarang"/></div>
+              <div class="fgroup"><label class="flbl">Password Baru</label><input class="finput" id="new-pass" type="password" placeholder="Password baru"/></div>
+              <div class="fgroup"><label class="flbl">Konfirmasi Password</label><input class="finput" id="conf-pass" type="password" placeholder="Ulangi password baru"/></div>
+            </div>
+            <button class="btn btn-warn" onclick="changeCredentials()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Update Kredensial
+            </button>
+          </div>
+          <div style="margin-top:20px">
+            <div class="info-box">
+              <div><span style="color:var(--mute)">Default login:</span> <span style="color:var(--amber)">admin / admin123</span> <span style="color:var(--red);font-size:10px">(ganti sekarang!)</span></div>
+              <div><span style="color:var(--mute)">Project:</span> <span style="color:var(--cyan)">online--suit</span></div>
+              <div><span style="color:var(--mute)">Database:</span> <span style="color:var(--cyan)">online--suit-default-rtdb</span></div>
+              <div><span style="color:var(--mute)">Path Users:</span> <span style="color:var(--cyan)">/users/{fingerprint}</span></div>
+              <div><span style="color:var(--mute)">Path Vouchers:</span> <span style="color:var(--cyan)">/vouchers/{code}</span></div>
+              <div><span style="color:var(--mute)">Path Banned:</span> <span style="color:var(--cyan)">/banned/{fingerprint}</span></div>
+              <div><span style="color:var(--mute)">Path Logs:</span> <span style="color:var(--cyan)">/logs/{pushKey}</span></div>
+              <div><span style="color:var(--mute)">Path Settings:</span> <span style="color:var(--cyan)">/settings</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div><!-- /dashboard -->
+
+<!-- ══ MODAL CONFIRM ══ -->
+<div id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-icon" id="modal-icon">⚠️</div>
+    <div class="modal-title" id="modal-title">Konfirmasi</div>
+    <div class="modal-msg" id="modal-msg">Apakah Anda yakin?</div>
+    <div class="modal-fp" id="modal-fp" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Batal</button>
+      <button class="btn btn-danger" id="modal-confirm-btn" onclick="confirmModal()">Konfirmasi</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script>
+/* ════════════════════════════════════════════════
+   FIREBASE INIT
+════════════════════════════════════════════════ */
+const firebaseConfig={
+  apiKey:"AIzaSyAQVIvZvxmYdcriHR8j0ormGzNRjGD0_no",
+  authDomain:"online--suit.firebaseapp.com",
+  databaseURL:"https://online--suit-default-rtdb.firebaseio.com",
+  projectId:"online--suit",
+  storageBucket:"online--suit.firebasestorage.app",
+  messagingSenderId:"463840835705",
+  appId:"1:463840835705:web:f490fd49851c0afb8dfca8"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* ════════════════════════════════════════════════
+   CONSTANTS & STATE
+════════════════════════════════════════════════ */
+const DEFAULT_ADMIN = { username:"admin", password:"admin123" };
+var adminSession = null;
+var batchVouchers = [];
+var allUsers    = {};   // fp → userData
+var allVouchers = {};   // code → voucherData
+var allBanned   = {};   // fp → true | {bannedAt:ts}
+var allLogs     = {};   // pushKey → logEntry
+var currentUserFilter  = 'all';
+var currentTrialFilter = 'active';
+
+/* ════════════════════════════════════════════════
+   UTILITIES
+════════════════════════════════════════════════ */
+function toast(msg, type){
+  var c=document.getElementById("toasts"), el=document.createElement("div");
+  el.className="toast "+(type||"inf"); el.textContent=msg;
+  c.appendChild(el);
+  setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},4500);
+}
+
+function esc(s){
+  if(s===undefined||s===null) return "-";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function fmtDate(ts){
+  if(!ts) return "-";
+  return new Date(ts).toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"});
+}
+function fmtDT(ts){
+  if(!ts) return "-";
+  return new Date(ts).toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function shortFP(fp){
+  if(!fp) return "-";
+  var s=String(fp);
+  return s.length>18 ? s.slice(0,8)+"…"+s.slice(-6) : s;
+}
+function timeLeft(expire){
+  var diff = expire - Date.now();
+  if(diff <= 0) return "Habis";
+  var h=Math.floor(diff/3600000), m=Math.floor((diff%3600000)/60000);
+  if(h >= 24){ var d=Math.floor(h/24); return d+"h "+( h%24)+"j"; }
+  return h+"j "+m+"m";
+}
+
+/* ════════════════════════════════════════════════
+   LOGGING SYSTEM
+════════════════════════════════════════════════ */
+async function writeLog(action, fingerprint, extra){
+  try{
+    var entry = {
+      timestamp: Date.now(),
+      action: action,
+      fingerprint: fingerprint || "-",
+      ip: extra && extra.ip ? extra.ip : "-",
+      admin: adminSession ? adminSession.username : "system"
+    };
+    if(extra && extra.detail) entry.detail = extra.detail;
+    await db.ref("logs").push(entry);
+  }catch(e){}
+}
+
+/* ════════════════════════════════════════════════
+   LOG COLORS
+════════════════════════════════════════════════ */
+var LOG_COLORS = {
+  TRIAL_CREATED:  {dot:"#10b981",action:"#34d399"},
+  TRIAL_DENIED:   {dot:"#ef4444",action:"#fca5a5"},
+  VOUCHER_USED:   {dot:"#a78bfa",action:"#a78bfa"},
+  USER_BANNED:    {dot:"#ef4444",action:"#fca5a5"},
+  USER_UNBANNED:  {dot:"#10b981",action:"#34d399"},
+  USER_DISABLED:  {dot:"#f59e0b",action:"#fbbf24"},
+  USER_ENABLED:   {dot:"#10b981",action:"#34d399"},
+  USER_DELETED:   {dot:"#ef4444",action:"#fca5a5"},
+  VOUCHER_CREATED:{dot:"#00e5ff",action:"#00e5ff"},
+  VOUCHER_DELETED:{dot:"#ef4444",action:"#fca5a5"},
+  VOUCHER_DISABLED:{dot:"#f59e0b",action:"#fbbf24"},
+  VOUCHER_ENABLED:{dot:"#10b981",action:"#34d399"},
+};
+function logColor(action){
+  return LOG_COLORS[action] || {dot:"#64748b",action:"#94a3b8"};
+}
+
+/* ════════════════════════════════════════════════
+   MODAL CONFIRM
+════════════════════════════════════════════════ */
+var _modalCb = null;
+function showModal(opts){
+  document.getElementById("modal-icon").textContent  = opts.icon  || "⚠️";
+  document.getElementById("modal-title").textContent = opts.title || "Konfirmasi";
+  document.getElementById("modal-msg").textContent   = opts.msg   || "Apakah Anda yakin?";
+  var fpEl = document.getElementById("modal-fp");
+  if(opts.fp){ fpEl.textContent=opts.fp; fpEl.style.display="block"; } else { fpEl.style.display="none"; }
+  var cb = document.getElementById("modal-confirm-btn");
+  cb.className = "btn " + (opts.btnClass||"btn-danger");
+  cb.textContent = opts.btnTxt || "Konfirmasi";
+  _modalCb = opts.onConfirm || null;
+  document.getElementById("modal-overlay").classList.add("show");
+}
+function closeModal(){ document.getElementById("modal-overlay").classList.remove("show"); _modalCb=null; }
+function confirmModal(){ closeModal(); if(_modalCb) _modalCb(); }
+
+/* ════════════════════════════════════════════════
+   STATUS BADGES
+════════════════════════════════════════════════ */
+function uStatusBadge(fp, u){
+  var now = Date.now();
+  if(allBanned[fp]) return '<span class="badge badge-red">🔴 Banned</span>';
+  if(u.status==='expired' || (u.expire && now > u.expire)) return '<span class="badge badge-amber"><span class="dot-pulse amber"></span>Expired</span>';
+  if(u.status==='active' || (u.expire && now < u.expire)) return '<span class="badge badge-green"><span class="dot-pulse green"></span>Aktif</span>';
+  return '<span class="badge badge-gray">Unknown</span>';
+}
+function uTypeBadge(type){
+  if(!type) return '<span class="badge badge-gray">-</span>';
+  if(type==='trial')      return '<span class="badge badge-green">Trial</span>';
+  if(type==='premium')    return '<span class="badge badge-purple">Premium</span>';
+  if(type==='voucher')    return '<span class="badge badge-purple">Voucher</span>';
+  if(type==='accessCode') return '<span class="badge badge-cyan">AccessCode</span>';
+  return '<span class="badge badge-gray">'+esc(type)+'</span>';
+}
+function vStatusBadge(v){
+  var used=v.used||0, active=v.active!==false, full=v.maxUse&&used>=v.maxUse;
+  if(!active) return '<span class="badge badge-red">Nonaktif</span>';
+  if(full)    return '<span class="badge badge-amber">Penuh</span>';
+  return '<span class="badge badge-green"><span class="dot-pulse green"></span>Aktif</span>';
+}
+
+/* ════════════════════════════════════════════════
+   STATS
+════════════════════════════════════════════════ */
+function updateStats(){
+  var now=Date.now(), total=0, trial=0, premium=0, banned=Object.keys(allBanned).length;
+  Object.keys(allUsers).forEach(function(fp){
+    var u=allUsers[fp]; total++;
+    if(u.type==='trial') trial++;
+    else if(u.type==='premium'||u.type==='voucher'||u.type==='accessCode') premium++;
+  });
+  var vTotal=Object.keys(allVouchers).length;
+  var vUsed=Object.values(allVouchers).reduce(function(s,v){return s+(v.used||0);},0);
+  document.getElementById("stat-total").textContent    = total;
+  document.getElementById("stat-trial").textContent    = trial;
+  document.getElementById("stat-premium").textContent  = premium;
+  document.getElementById("stat-vouchers").textContent = vTotal;
+  document.getElementById("stat-vused").textContent    = vUsed;
+  document.getElementById("stat-banned").textContent   = banned;
+  // Update ban badge on sidebar
+  var badge = document.getElementById("badge-banned");
+  if(banned > 0){ badge.textContent=banned; badge.classList.add("show"); }
+  else badge.classList.remove("show");
+}
+
+/* ════════════════════════════════════════════════
+   RENDER — OVERVIEW
+════════════════════════════════════════════════ */
+function renderOvUsers(){
+  var tbody=document.getElementById("ov-users");
+  var keys=Object.keys(allUsers).slice(-6).reverse();
+  if(!keys.length){ tbody.innerHTML='<tr class="empty-row"><td colspan="4">Belum ada user</td></tr>'; return; }
+  tbody.innerHTML = keys.map(function(fp){
+    var u=allUsers[fp];
+    return '<tr><td class="fp-cell" title="'+esc(fp)+'" onclick="copyText(\''+fp+'\')">'+esc(shortFP(fp))+'</td><td>'+uTypeBadge(u.type)+'</td><td style="color:'+(u.expire&&Date.now()>u.expire?"var(--red)":"var(--dim)")+'">'+fmtDate(u.expire)+'</td><td>'+uStatusBadge(fp,u)+'</td></tr>';
+  }).join('');
+}
+function renderOvVouchers(){
+  var tbody=document.getElementById("ov-vouchers");
+  var keys=Object.keys(allVouchers).slice(-6).reverse();
+  if(!keys.length){ tbody.innerHTML='<tr class="empty-row"><td colspan="4">Belum ada voucher</td></tr>'; return; }
+  tbody.innerHTML = keys.map(function(code){
+    var v=allVouchers[code];
+    return '<tr><td style="color:var(--cyan);font-weight:600;letter-spacing:.06em">'+esc(code)+'</td><td>'+(v.duration||"-")+' hr</td><td>'+(v.used||0)+'/'+(v.maxUse||"∞")+'</td><td>'+vStatusBadge(v)+'</td></tr>';
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════
+   RENDER — USERS
+════════════════════════════════════════════════ */
+function filterUsers(filter, btn){
+  currentUserFilter = filter;
+  document.querySelectorAll('#section-users .tab-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  renderUsers();
+}
+
+function renderUsers(){
+  var tbody=document.getElementById("users-tbody");
+  var now=Date.now();
+  var search=(document.getElementById("user-search")||{}).value||"";
+  search=search.toLowerCase();
+  var keys=Object.keys(allUsers);
+
+  // filter
+  keys=keys.filter(function(fp){
+    var u=allUsers[fp];
+    if(currentUserFilter==='active')   return !allBanned[fp] && u.expire && now < u.expire && u.status!=='expired';
+    if(currentUserFilter==='expired')  return u.expire && now > u.expire;
+    if(currentUserFilter==='disabled') return allBanned[fp] || u.status==='disabled';
+    return true;
+  });
+
+  // search
+  if(search){
+    keys=keys.filter(function(fp){
+      var u=allUsers[fp];
+      return fp.toLowerCase().includes(search) ||
+        (u.ip&&u.ip.toLowerCase().includes(search)) ||
+        (u.device&&u.device.toLowerCase().includes(search));
+    });
+  }
+
+  document.getElementById("u-count").textContent=keys.length+" user";
+  if(!keys.length){ tbody.innerHTML='<tr class="empty-row"><td colspan="8">Tidak ada data</td></tr>'; return; }
+
+  tbody.innerHTML = keys.slice().reverse().map(function(fp){
+    var u=allUsers[fp];
+    var banned=!!allBanned[fp];
+    var expired=u.expire&&now>u.expire;
+    return '<tr>'+
+      '<td class="fp-cell" title="'+esc(fp)+'" onclick="copyText(\''+fp+'\')">'+esc(shortFP(fp))+'</td>'+
+      '<td style="color:var(--dim)">'+esc(u.ip||"-")+'</td>'+
+      '<td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-size:10px" title="'+esc(u.device||"")+'">'+esc((u.device||"-").slice(0,40))+'</td>'+
+      '<td>'+uTypeBadge(u.type)+'</td>'+
+      '<td style="color:var(--dim)">'+fmtDate(u.start||u.activated)+'</td>'+
+      '<td style="color:'+(expired?"var(--red)":"inherit")+'">'+fmtDate(u.expire)+'</td>'+
+      '<td>'+uStatusBadge(fp,u)+'</td>'+
+      '<td><div class="td-actions">'+
+        (!banned ? '<button class="btn btn-danger btn-xs" onclick="banUser(\''+fp+'\')">Ban</button>' : '<button class="btn btn-green btn-xs" onclick="unbanUser(\''+fp+'\')">Unban</button>')+
+        '<button class="btn btn-warn btn-xs" onclick="disableUser(\''+fp+'\')">Disable</button>'+
+        '<button class="btn btn-ghost btn-xs" onclick="deleteUser(\''+fp+'\')">Hapus</button>'+
+      '</div></td>'+
+    '</tr>';
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════
+   RENDER — TRIAL USERS
+════════════════════════════════════════════════ */
+function filterTrials(filter, btn){
+  currentTrialFilter=filter;
+  document.querySelectorAll('#section-trials .tab-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  renderTrials();
+}
+
+function renderTrials(){
+  var tbody=document.getElementById("trials-tbody");
+  var now=Date.now();
+  var trialUsers=Object.keys(allUsers).filter(function(fp){ return allUsers[fp].type==='trial'; });
+
+  if(currentTrialFilter==='active')  trialUsers=trialUsers.filter(function(fp){ return allUsers[fp].expire && now < allUsers[fp].expire; });
+  if(currentTrialFilter==='expired') trialUsers=trialUsers.filter(function(fp){ return !allUsers[fp].expire || now >= allUsers[fp].expire; });
+
+  document.getElementById("trial-count").textContent = trialUsers.length+" trial user";
+  if(!trialUsers.length){ tbody.innerHTML='<tr class="empty-row"><td colspan="8">Tidak ada data</td></tr>'; return; }
+
+  tbody.innerHTML = trialUsers.slice().reverse().map(function(fp){
+    var u=allUsers[fp];
+    var expired = !u.expire || now >= u.expire;
+    return '<tr>'+
+      '<td class="fp-cell" title="'+esc(fp)+'" onclick="copyText(\''+fp+'\')">'+esc(shortFP(fp))+'</td>'+
+      '<td style="color:var(--dim)">'+esc(u.ip||"-")+'</td>'+
+      '<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-size:10px" title="'+esc(u.device||"")+'">'+esc((u.device||"-").slice(0,36))+'</td>'+
+      '<td style="color:var(--dim)">'+fmtDT(u.start)+'</td>'+
+      '<td style="color:'+(expired?"var(--red)":"inherit")+'">'+fmtDT(u.expire)+'</td>'+
+      '<td style="color:'+(expired?"var(--mute)":"var(--amber);font-weight:600")+'">'+timeLeft(u.expire||0)+'</td>'+
+      '<td>'+uStatusBadge(fp,u)+'</td>'+
+      '<td><div class="td-actions">'+
+        '<button class="btn btn-danger btn-xs" onclick="banUser(\''+fp+'\')">Ban</button>'+
+        '<button class="btn btn-ghost btn-xs" onclick="deleteUser(\''+fp+'\')">Hapus</button>'+
+      '</div></td>'+
+    '</tr>';
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════
+   RENDER — VOUCHERS
+════════════════════════════════════════════════ */
+function renderVouchers(){
+  var tbody=document.getElementById("vouchers-tbody");
+  var search=(document.getElementById("voucher-search")||{}).value||"";
+  search=search.toLowerCase();
+  var keys=Object.keys(allVouchers);
+  if(search) keys=keys.filter(function(k){ return k.toLowerCase().includes(search); });
+  document.getElementById("v-count").textContent=keys.length+" voucher";
+  if(!keys.length){ tbody.innerHTML='<tr class="empty-row"><td colspan="7">Belum ada voucher</td></tr>'; return; }
+  tbody.innerHTML = keys.slice().reverse().map(function(code){
+    var v=allVouchers[code];
+    var used=v.used||0, active=v.active!==false, full=v.maxUse&&used>=v.maxUse;
+    return '<tr>'+
+      '<td style="color:var(--cyan);font-weight:700;letter-spacing:.08em">'+esc(code)+'</td>'+
+      '<td>'+(v.duration||"?")+' hari</td>'+
+      '<td style="color:'+(full?"var(--red)":"inherit")+'">'+used+'</td>'+
+      '<td>'+(v.maxUse||"Tak terbatas")+'</td>'+
+      '<td style="color:var(--mute)">'+fmtDate(v.createdAt)+'</td>'+
+      '<td>'+vStatusBadge(v)+'</td>'+
+      '<td><div class="td-actions">'+
+        (active ? '<button class="btn btn-warn btn-xs" onclick="toggleVoucher(\''+code+'\',false)">Nonaktifkan</button>' :
+                  '<button class="btn btn-green btn-xs" onclick="toggleVoucher(\''+code+'\',true)">Aktifkan</button>')+
+        '<button class="btn btn-danger btn-xs" onclick="deleteVoucher(\''+code+'\')">Hapus</button>'+
+      '</div></td>'+
+    '</tr>';
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════
+   RENDER — BAN LIST
+════════════════════════════════════════════════ */
+function renderBanned(){
+  var tbody=document.getElementById("banned-tbody");
+  var keys=Object.keys(allBanned);
+  document.getElementById("ban-count").textContent=keys.length+" banned";
+  if(!keys.length){ tbody.innerHTML='<tr class="empty-row"><td colspan="4">Tidak ada user yang dibanned</td></tr>'; return; }
+  tbody.innerHTML = keys.map(function(fp){
+    var info=allBanned[fp];
+    var bannedAt = (typeof info==='object' && info.bannedAt) ? info.bannedAt : null;
+    var u=allUsers[fp];
+    var userInfo = u ? (esc(u.ip||"-") + ' · ' + esc((u.device||"-").slice(0,30))) : '<span style="color:var(--mute)">-</span>';
+    return '<tr>'+
+      '<td class="fp-cell" title="'+esc(fp)+'" onclick="copyText(\''+fp+'\')">'+esc(shortFP(fp))+'</td>'+
+      '<td style="font-size:11px;color:var(--dim)">'+userInfo+'</td>'+
+      '<td style="color:var(--mute)">'+fmtDT(bannedAt)+'</td>'+
+      '<td><button class="btn btn-green btn-xs" onclick="unbanUser(\''+fp+'\')">Unban</button></td>'+
+    '</tr>';
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════
+   RENDER — LOGS
+════════════════════════════════════════════════ */
+function renderLogs(){
+  var container=document.getElementById("logs-list");
+  var filter=document.getElementById("log-filter").value;
+  var keys=Object.keys(allLogs).sort(function(a,b){
+    return (allLogs[b].timestamp||0)-(allLogs[a].timestamp||0);
+  });
+  if(filter!=='all') keys=keys.filter(function(k){ return allLogs[k].action===filter; });
+  document.getElementById("log-count").textContent=keys.length+" log";
+  if(!keys.length){ container.innerHTML='<div class="empty-row" style="text-align:center;padding:36px;color:var(--mute);font-family:\'JetBrains Mono\',monospace;font-size:12px">Tidak ada log</div>'; return; }
+  container.innerHTML = keys.slice(0,200).map(function(k){
+    var l=allLogs[k];
+    var c=logColor(l.action||"");
+    return '<div class="log-entry">'+
+      '<div class="log-dot" style="background:'+c.dot+'"></div>'+
+      '<div style="flex:1;min-width:0">'+
+        '<div class="log-action" style="color:'+c.action+'">'+esc(l.action||"?")+'</div>'+
+        '<div class="log-meta">'+
+          'FP: '+esc(shortFP(l.fingerprint))+''+
+          (l.ip&&l.ip!=="-" ? ' · IP: '+esc(l.ip) : '')+
+          (l.detail ? ' · '+esc(l.detail) : '')+
+          (l.admin ? ' · admin: '+esc(l.admin) : '')+
+        '</div>'+
+      '</div>'+
+      '<div class="log-time">'+fmtDT(l.timestamp)+'</div>'+
+    '</div>';
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════
+   LOAD ALL DATA (Firebase realtime listeners)
+════════════════════════════════════════════════ */
+function loadAllData(){
+  db.ref("users").on("value", function(snap){
+    allUsers=snap.val()||{};
+    renderUsers(); renderOvUsers(); renderTrials(); updateStats();
+  });
+  db.ref("vouchers").on("value", function(snap){
+    allVouchers=snap.val()||{};
+    renderVouchers(); renderOvVouchers(); updateStats();
+  });
+  db.ref("banned").on("value", function(snap){
+    allBanned=snap.val()||{};
+    renderBanned(); renderUsers(); updateStats();
+  });
+  db.ref("logs").limitToLast(300).on("value", function(snap){
+    allLogs=snap.val()||{};
+    renderLogs();
+  });
+}
+
+function refreshData(btn){
+  if(btn) btn.querySelector("svg").style.animation="rot .6s linear";
+  setTimeout(function(){ if(btn) btn.querySelector("svg").style.animation=""; },700);
+  toast("Data diperbarui","inf");
+}
+
+/* ════════════════════════════════════════════════
+   LOAD SETTINGS
+════════════════════════════════════════════════ */
+async function loadCurrentSettings(){
+  try{
+    var snap=await db.ref("settings").once("value");
+    var s=snap.val()||{};
+    if(s.adminContact) document.getElementById("admin-contact-input").value=s.adminContact;
+    if(typeof s.voucherEnabled !== "undefined") document.getElementById("voucher-enabled-toggle").checked=!!s.voucherEnabled;
+    else document.getElementById("voucher-enabled-toggle").checked=true;
+    toast("Pengaturan dimuat","inf");
+  }catch(e){ toast("Gagal memuat settings: "+e.message,"err"); }
+}
+
+async function saveAdminContact(){
+  var url=document.getElementById("admin-contact-input").value.trim();
+  if(!url){ toast("Masukkan URL kontak admin","err"); return; }
+  try{
+    await db.ref("settings/adminContact").set(url);
+    toast("Kontak admin disimpan: "+url.slice(0,40),"ok");
+    await writeLog("SETTINGS_UPDATED","-",{detail:"adminContact updated"});
+  }catch(e){ toast("Error: "+e.message,"err"); }
+}
+
+async function saveVoucherEnabled(){
+  var enabled=document.getElementById("voucher-enabled-toggle").checked;
+  try{
+    await db.ref("settings/voucherEnabled").set(enabled);
+    toast("Penjualan voucher "+(enabled?"diaktifkan":"dinonaktifkan"),"ok");
+    await writeLog("SETTINGS_UPDATED","-",{detail:"voucherEnabled="+enabled});
+  }catch(e){ toast("Error: "+e.message,"err"); }
+}
+
+/* ════════════════════════════════════════════════
+   USER ACTIONS
+════════════════════════════════════════════════ */
+function banUser(fp){
+  showModal({
+    icon:"🔴",
+    title:"Ban User",
+    msg:"User ini akan diblokir dan tidak dapat mengakses aplikasi.",
+    fp:fp,
+    btnClass:"btn-danger",
+    btnTxt:"Ban Sekarang",
+    onConfirm:async function(){
+      try{
+        await db.ref("banned/"+fp).set({bannedAt:Date.now(),by:adminSession.username});
+        await db.ref("users/"+fp+"/status").set("banned");
+        await writeLog("USER_BANNED",fp,{detail:"Banned by admin"});
+        toast("User berhasil dibanned","ok");
+      }catch(e){ toast("Error: "+e.message,"err"); }
+    }
+  });
+}
+
+async function unbanUser(fp){
+  try{
+    await db.ref("banned/"+fp).remove();
+    await db.ref("users/"+fp+"/status").set("active");
+    await writeLog("USER_UNBANNED",fp,{detail:"Unbanned by admin"});
+    toast("User berhasil di-unban","ok");
+  }catch(e){ toast("Error: "+e.message,"err"); }
+}
+
+function disableUser(fp){
+  showModal({
+    icon:"⚠️",
+    title:"Disable User",
+    msg:"Akses user ini akan dicabut (expire diset ke sekarang).",
+    fp:fp,
+    btnClass:"btn-warn",
+    btnTxt:"Disable",
+    onConfirm:async function(){
+      try{
+        await db.ref("users/"+fp).update({status:"expired",expire:Date.now()-1});
+        await writeLog("USER_DISABLED",fp,{detail:"Disabled by admin"});
+        toast("Akses user dicabut","ok");
+      }catch(e){ toast("Error: "+e.message,"err"); }
+    }
+  });
+}
+
+function deleteUser(fp){
+  showModal({
+    icon:"🗑️",
+    title:"Hapus User",
+    msg:"Data user ini akan dihapus permanen dari database.",
+    fp:fp,
+    btnClass:"btn-danger",
+    btnTxt:"Hapus Permanen",
+    onConfirm:async function(){
+      try{
+        await db.ref("users/"+fp).remove();
+        await writeLog("USER_DELETED",fp,{detail:"Deleted by admin"});
+        toast("User dihapus","ok");
+      }catch(e){ toast("Error: "+e.message,"err"); }
+    }
+  });
+}
+
+async function banManual(){
+  var fp=document.getElementById("ban-fp-input").value.trim();
+  if(!fp){ toast("Masukkan fingerprint user","err"); return; }
+  try{
+    await db.ref("banned/"+fp).set({bannedAt:Date.now(),by:adminSession.username,manual:true});
+    await writeLog("USER_BANNED",fp,{detail:"Manually banned by admin"});
+    document.getElementById("ban-fp-input").value="";
+    toast("Fingerprint berhasil dibanned","ok");
+  }catch(e){ toast("Error: "+e.message,"err"); }
+}
+
+/* ════════════════════════════════════════════════
+   VOUCHER ACTIONS
+════════════════════════════════════════════════ */
+var CHARS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function randStr(len){ var s=""; for(var i=0;i<len;i++) s+=CHARS[Math.floor(Math.random()*CHARS.length)]; return s; }
+
+function generateRandomCode(){
+  var prefix=document.getElementById("gen-prefix").value||"VIP";
+  document.getElementById("v-code").value=prefix+"-"+randStr(4)+randStr(2);
+}
+
+async function createVoucher(){
+  var code=document.getElementById("v-code").value.trim().toUpperCase();
+  var days=parseInt(document.getElementById("v-days").value)||30;
+  var maxUse=parseInt(document.getElementById("v-max").value)||1;
+  if(!code){ toast("Masukkan kode voucher","err"); return; }
+  if(code.length<3){ toast("Kode terlalu pendek (min 3)","err"); return; }
+  if(allVouchers[code]){ toast("Kode voucher sudah ada","err"); return; }
+  try{
+    await db.ref("vouchers/"+code).set({duration:days,maxUse:maxUse,used:0,active:true,createdAt:Date.now()});
+    await writeLog("VOUCHER_CREATED","-",{detail:"code="+code+" days="+days+" max="+maxUse});
+    toast("Voucher dibuat: "+code,"ok");
+    document.getElementById("v-code").value="";
+  }catch(e){ toast("Error: "+e.message,"err"); }
+}
+
+async function toggleVoucher(code, active){
+  try{
+    await db.ref("vouchers/"+code+"/active").set(active);
+    await writeLog(active?"VOUCHER_ENABLED":"VOUCHER_DISABLED","-",{detail:"code="+code});
+    toast(active?"Voucher diaktifkan":"Voucher dinonaktifkan","inf");
+  }catch(e){ toast("Error: "+e.message,"err"); }
+}
+
+function deleteVoucher(code){
+  showModal({
+    icon:"🗑️",
+    title:"Hapus Voucher",
+    msg:"Voucher "+code+" akan dihapus permanen.",
+    btnClass:"btn-danger",
+    btnTxt:"Hapus",
+    onConfirm:async function(){
+      try{
+        await db.ref("vouchers/"+code).remove();
+        await writeLog("VOUCHER_DELETED","-",{detail:"code="+code});
+        toast("Voucher dihapus","ok");
+      }catch(e){ toast("Error: "+e.message,"err"); }
+    }
+  });
+}
+
+function generateBatch(){
+  var prefix=document.getElementById("gen-prefix").value||"VIP";
+  var qty=Math.min(50,parseInt(document.getElementById("gen-qty").value)||5);
+  batchVouchers=[];
+  var preview=document.getElementById("gen-preview"); preview.innerHTML="";
+  var existing=new Set(Object.keys(allVouchers));
+  for(var i=0;i<qty;i++){
+    var code,tries=0;
+    do{ code=prefix+"-"+randStr(4)+randStr(2); tries++; }while(existing.has(code)&&tries<30);
+    existing.add(code); batchVouchers.push(code);
+    var chip=document.createElement("div"); chip.className="gen-chip"; chip.textContent=code;
+    chip.title="Klik untuk copy";
+    chip.onclick=(function(c){ return function(){
+      if(navigator.clipboard) navigator.clipboard.writeText(c).then(function(){toast("Disalin: "+c,"inf");});
+    };})(code);
+    preview.appendChild(chip);
+  }
+  document.getElementById("gen-save-btn").style.display=batchVouchers.length?"inline-flex":"none";
+}
+
+async function saveBatchVouchers(){
+  if(!batchVouchers.length){ toast("Generate terlebih dahulu","err"); return; }
+  var days=parseInt(document.getElementById("gen-days").value)||30;
+  var maxUse=parseInt(document.getElementById("gen-max").value)||1;
+  var btn=document.getElementById("gen-save-btn");
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span> Menyimpan…';
+  try{
+    var writes=batchVouchers.map(function(code){
+      return db.ref("vouchers/"+code).set({duration:days,maxUse:maxUse,used:0,active:true,createdAt:Date.now()});
+    });
+    await Promise.all(writes);
+    await writeLog("VOUCHER_CREATED","-",{detail:"batch "+batchVouchers.length+"x, prefix="+document.getElementById("gen-prefix").value});
+    toast(batchVouchers.length+" voucher tersimpan!","ok");
+    batchVouchers=[]; document.getElementById("gen-preview").innerHTML='<span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:var(--mute)">Klik Preview untuk melihat kode…</span>';
+    document.getElementById("gen-save-btn").style.display="none";
+  }catch(e){ toast("Error: "+e.message,"err"); }
+  btn.disabled=false;
+  btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Simpan Semua ke Firebase';
+}
+
+/* ════════════════════════════════════════════════
+   LOGS
+════════════════════════════════════════════════ */
+function clearLogs(){
+  showModal({
+    icon:"🗑️",
+    title:"Hapus Semua Log",
+    msg:"Seluruh activity log akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.",
+    btnClass:"btn-danger",
+    btnTxt:"Hapus Semua",
+    onConfirm:async function(){
+      try{
+        await db.ref("logs").remove();
+        toast("Semua log dihapus","ok");
+      }catch(e){ toast("Error: "+e.message,"err"); }
+    }
+  });
+}
+
+/* ════════════════════════════════════════════════
+   SETTINGS — CREDENTIALS
+════════════════════════════════════════════════ */
+async function changeCredentials(){
+  var newUser=document.getElementById("new-user").value.trim();
+  var curPass=document.getElementById("cur-pass").value;
+  var newPass=document.getElementById("new-pass").value;
+  var confPass=document.getElementById("conf-pass").value;
+  if(!curPass){ toast("Masukkan password saat ini","err"); return; }
+  if(newPass&&newPass!==confPass){ toast("Password baru tidak cocok","err"); return; }
+  if(newPass&&newPass.length<6){ toast("Password terlalu pendek (min 6)","err"); return; }
+  try{
+    var snap=await db.ref("adminConfig").once("value");
+    var cfg=snap.val()||DEFAULT_ADMIN;
+    if(curPass!==cfg.password){ toast("Password saat ini salah","err"); return; }
+    var updated={username:newUser||cfg.username, password:newPass||cfg.password};
+    await db.ref("adminConfig").set(updated);
+    adminSession.username=updated.username;
+    document.getElementById("sb-admin-name").textContent=updated.username;
+    toast("Kredensial diperbarui!","ok");
+    ["new-user","cur-pass","new-pass","conf-pass"].forEach(function(id){ document.getElementById(id).value=""; });
+  }catch(e){ toast("Error: "+e.message,"err"); }
+}
+
+/* ════════════════════════════════════════════════
+   LOGIN / LOGOUT
+════════════════════════════════════════════════ */
+async function doLogin(){
+  var user=document.getElementById("l-user").value.trim();
+  var pass=document.getElementById("l-pass").value;
+  if(!user||!pass){ document.getElementById("login-msg").textContent="Isi semua field."; return; }
+  var btn=document.getElementById("login-btn");
+  btn.textContent="Masuk…"; btn.disabled=true;
+  try{
+    var snap=await db.ref("adminConfig").once("value");
+    var cfg=snap.val()||DEFAULT_ADMIN;
+    if(user===cfg.username&&pass===cfg.password){
+      adminSession={username:user};
+      document.getElementById("sb-admin-name").textContent=user;
+      document.getElementById("login-screen").style.display="none";
+      document.getElementById("dashboard").style.display="block";
+      loadAllData();
+      loadCurrentSettings();
+    } else {
+      document.getElementById("login-msg").textContent="Username atau password salah.";
+    }
+  }catch(e){ document.getElementById("login-msg").textContent="Error: "+e.message; }
+  btn.textContent="Sign In"; btn.disabled=false;
+}
+
+function doLogout(){
+  adminSession=null;
+  document.getElementById("dashboard").style.display="none";
+  document.getElementById("login-screen").style.display="flex";
+  document.getElementById("l-pass").value="";
+  document.getElementById("login-msg").textContent="";
+}
+
+/* ════════════════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════════════════ */
+var sectionMeta={
+  overview:  {title:"Overview",sub:"// statistik & ringkasan sistem"},
+  users:     {title:"User Management",sub:"// kelola akses semua user"},
+  trials:    {title:"Trial Users",sub:"// filter & monitoring trial user"},
+  vouchers:  {title:"Voucher Management",sub:"// buat & kelola voucher akses"},
+  banned:    {title:"Ban List",sub:"// daftar & kelola user yang dibanned"},
+  logs:      {title:"Activity Logs",sub:"// riwayat aktivitas sistem"},
+  settings:  {title:"Settings",sub:"// konfigurasi admin & sistem"},
+};
+
+function showSection(name, btn){
+  document.querySelectorAll(".section").forEach(function(s){ s.classList.remove("active"); });
+  document.querySelectorAll(".nav-item").forEach(function(n){ n.classList.remove("active"); });
+  document.getElementById("section-"+name).classList.add("active");
+  if(btn) btn.classList.add("active");
+  var m=sectionMeta[name]||{};
+  document.getElementById("page-title").textContent=m.title||name;
+  document.getElementById("page-sub").textContent=m.sub||"";
+  document.getElementById("sidebar").classList.remove("open");
+}
+
+/* ════════════════════════════════════════════════
+   UTILS
+════════════════════════════════════════════════ */
+function copyText(txt){
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(txt).then(function(){ toast("Disalin: "+txt.slice(0,20)+"…","inf"); });
+  }
+}
+
+/* ════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+════════════════════════════════════════════════ */
+document.addEventListener("keydown", function(e){
+  if(e.key==="Enter"){
+    if(document.getElementById("login-screen").style.display!=="none") doLogin();
+  }
+  if(e.key==="Escape") closeModal();
+});
+
+/* ════════════════════════════════════════════════
+   INIT adminConfig (ensure default exists)
+════════════════════════════════════════════════ */
+(async function(){
+  try{
+    var snap=await db.ref("adminConfig").once("value");
+    if(!snap.exists()) await db.ref("adminConfig").set(DEFAULT_ADMIN);
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
